@@ -270,3 +270,41 @@ export const getMyOpportunityApplications = async () => {
     return { error: error.response?.data?.message || "Unable to load your applications." };
   }
 };
+
+export const createOpportunity = async (data) => {
+  try {
+    const response = await axios.post("/api/opportunities", data);
+    return response.data;
+  } catch (error) {
+    console.error("Error creating opportunity:", error.response?.data || error.message);
+    return { error: error.response?.data?.message || "Unable to submit opportunity." };
+  }
+};
+
+export const getMyOpportunities = async () => {
+  try {
+    const response = await axios.get("/api/opportunities/mine");
+    return { opportunities: response.data.opportunities || [] };
+  } catch (error) {
+    console.error("Error fetching organiser opportunities:", error.response?.data || error.message);
+    return { error: error.response?.data?.message || "Unable to load your listings." };
+  }
+};
+
+export const getPendingOpportunities = async () => {
+  try {
+    const response = await axios.get("/api/opportunities/admin/pending");
+    return { opportunities: response.data.opportunities || [] };
+  } catch (error) {
+    return { error: error.response?.data?.message || "Unable to load pending opportunities." };
+  }
+};
+
+export const reviewOpportunity = async (id, verificationStatus) => {
+  try {
+    const response = await axios.patch(`/api/opportunities/admin/${id}/review`, { verificationStatus });
+    return response.data;
+  } catch (error) {
+    return { error: error.response?.data?.message || "Unable to review opportunity." };
+  }
+};
