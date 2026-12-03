@@ -219,13 +219,36 @@ export const updateOpportunityApplication = async (req, res) => {
   try {
     const { status } = req.body;
     if (!applicationStatuses.includes(status)) return res.status(400).json({ message: "Invalid application status." });
+    if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.applicationId)) {
+      return res.status(400).json({ message: "Invalid opportunity or application id." });
+    }
+
     const opportunity = await Opportunity.findOne({ _id: req.params.id, organiser: res.locals.jwtData.id });
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found." });
+
+    // Applications can be reviewed only while awaiting a decision. This prevents
+    // terminal decisions from being silently overwritten by a later request.
+    const allowedPreviousStatuses = status === "SHORTLISTED"
+      ? ["APPLIED"]
+      : ["APPLIED", "SHORTLISTED"];
     const application = await OpportunityApplication.findOneAndUpdate(
-      { _id: req.params.applicationId, opportunity: opportunity._id },
-      { status }, { new: true, runValidators: true }
+      {
+        _id: req.params.applicationId,
+        opportunity: opportunity._id,
+        status: { $in: allowedPreviousStatuses },
+      },
+      { status },
+      { new: true, runValidators: true }
     ).populate("applicant", "name email");
-    if (!application) return res.status(404).json({ message: "Application not found." });
+
+    if (!application) {
+      const exists = await OpportunityApplication.exists({
+        _id: req.params.applicationId,
+        opportunity: opportunity._id,
+      });
+      if (!exists) return res.status(404).json({ message: "Application not found." });
+      return res.status(409).json({ message: "This application has already been reviewed." });
+    }
     return res.status(200).json({ message: "OK", application });
   } catch (error) {
     return res.status(500).json({ message: "Unable to update application.", cause: error.message });
