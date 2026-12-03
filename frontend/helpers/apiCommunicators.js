@@ -240,3 +240,33 @@ export const addAnswerToQuestion = async (eventId, questionId, data) => {
     return { error: error.response?.data?.message || error.message };
   }
 };
+
+export const getOpportunities = async (filters = {}) => {
+  try {
+    const response = await axios.get("/api/opportunities", { params: filters });
+    return { opportunities: response.data.opportunities || [] };
+  } catch (error) {
+    console.error("Error fetching opportunities:", error.response?.data || error.message);
+    return { error: error.response?.data?.message || "Unable to load opportunities." };
+  }
+};
+
+export const applyToOpportunity = async (id, data) => {
+  try {
+    const response = await axios.post(`/api/opportunities/${id}/applications`, data);
+    return response.data;
+  } catch (error) {
+    console.error("Error applying to opportunity:", error.response?.data || error.message);
+    return { error: error.response?.data?.message || "Unable to submit application." };
+  }
+};
+
+export const getMyOpportunityApplications = async () => {
+  try {
+    const response = await axios.get("/api/opportunities/applications/mine");
+    return { applications: response.data.applications || [] };
+  } catch (error) {
+    console.error("Error fetching opportunity applications:", error.response?.data || error.message);
+    return { error: error.response?.data?.message || "Unable to load your applications." };
+  }
+};
