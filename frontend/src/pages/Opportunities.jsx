@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthProvider";
 import Navbar from "../components/Navbar";
 import {
-  applyToOpportunity, createOpportunity, getMyOpportunities, getMyOpportunityApplications, getOpportunities, getPendingOpportunities, reviewOpportunity,
+  applyToOpportunity, createOpportunity, getMyOpportunities, getMyOpportunityApplications, getOpportunities, getPendingOpportunities, reviewOpportunity, getOpportunityApplications, updateOpportunityApplication,
 } from "../../helpers/apiCommunicators";
 
 const CATEGORIES = [
@@ -43,7 +43,7 @@ export default function Opportunities() {
   const [opportunities, setOpportunities] = useState([]);
   const [applications, setApplications] = useState([]);
   const [myOpportunities, setMyOpportunities] = useState([]);
-  const [pendingOpportunities, setPendingOpportunities] = useState([]);
+  const [pendingOpportunities, setPendingOpportunities] = useState([]);\n  const [organiserApplications, setOrganiserApplications] = useState({});
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
@@ -118,7 +118,7 @@ export default function Opportunities() {
     setNotice(verificationStatus === "VERIFIED" ? "Opportunity verified and published." : "Opportunity rejected.");
   };
 
-  const updateDraft = (field, value) => setDraft((current) => ({ ...current, [field]: value }));
+  const loadOrganiserApplications = async (opportunityId) => {\n    const result = await getOpportunityApplications(opportunityId);\n    if (result.error) { setError(result.error); return; }\n    setOrganiserApplications((current) => ({ ...current, [opportunityId]: result.applications || [] }));\n  };\n\n  const updateOrganiserApplication = async (opportunityId, applicationId, status) => {\n    const result = await updateOpportunityApplication(opportunityId, applicationId, status);\n    if (result.error) { setError(result.error); return; }\n    setOrganiserApplications((current) => ({ ...current, [opportunityId]: (current[opportunityId] || []).map((item) => item._id === applicationId ? result.application : item) }));\n  };\n\n  const updateDraft = (field, value) => setDraft((current) => ({ ...current, [field]: value }));
 
   const submitOpportunity = async () => {
     setCreating(true);
@@ -212,7 +212,7 @@ export default function Opportunities() {
               <Typography variant="h5" fontWeight={750} sx={{ mb: 2 }}>Opportunity verification queue</Typography>
               {pendingOpportunities.length === 0 ? <Alert severity="info">No pending opportunities, or your account does not have ODOP administrator access.</Alert> : <Stack spacing={2}>{pendingOpportunities.map((item) => <Card key={item._id} sx={{ borderRadius: 3 }}><CardContent><Stack spacing={1}><Typography variant="h6" fontWeight={750}>{item.title}</Typography><Typography variant="body2" color="text.secondary">{item.opportunityType?.replaceAll("_", " ")} · {item.category} · {item.city}, {item.district}</Typography><Typography variant="body2">{item.description}</Typography><Typography variant="caption" color="text.secondary">Submitted by {item.organiser?.name || "Organiser"} · {item.venue}</Typography><Stack direction="row" spacing={1}><Button size="small" variant="contained" color="success" onClick={() => moderateOpportunity(item._id, "VERIFIED")}>Verify & publish</Button><Button size="small" variant="outlined" color="error" onClick={() => moderateOpportunity(item._id, "REJECTED")}>Reject</Button></Stack></Stack></CardContent></Card>)}</Stack>}
             </Box>
-          ) : tab === "discover" ? (
+          ) : tab === "listings" ? (\n            <Box sx={{ mt: 4 }}>\n              <Typography variant="h5" fontWeight={750} sx={{ mb: 2 }}>My opportunity listings</Typography>\n              {myOpportunities.length === 0 ? <Alert severity="info">You have not submitted any opportunities yet.</Alert> : <Stack spacing={2}>{myOpportunities.map((item) => <Card key={item._id} sx={{ borderRadius: 3 }}><CardContent><Stack spacing={1}><Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between"><Box><Typography fontWeight={750}>{item.title}</Typography><Typography variant="body2" color="text.secondary">{item.city}, {item.district} · {dayjs(item.startDate).format("D MMM YYYY")}</Typography></Box><Chip size="small" label={item.verificationStatus} color={item.verificationStatus === "VERIFIED" ? "success" : item.verificationStatus === "REJECTED" ? "error" : "warning"} /></Stack><Button size="small" variant="outlined" sx={{ alignSelf: "flex-start" }} onClick={() => loadOrganiserApplications(item._id)}>View applications ({organiserApplications[item._id]?.length ?? "load"})</Button>{organiserApplications[item._id] && organiserApplications[item._id].map((application) => <Box key={application._id} sx={{ p: 1.5, bgcolor: "#F8FAFC", borderRadius: 2 }}><Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1}><Box><Typography fontWeight={650}>{application.applicant?.name || "Artisan"} · {application.participationType?.replaceAll("_", " ")}</Typography><Typography variant="body2">{application.productOrSkill}</Typography><Typography variant="caption" color="text.secondary">{application.message}</Typography></Box><Stack direction="row" spacing={1} alignItems="center"><Chip size="small" label={application.status}/><Button size="small" onClick={() => updateOrganiserApplication(item._id, application._id, "SHORTLISTED")}>Shortlist</Button><Button size="small" color="success" onClick={() => updateOrganiserApplication(item._id, application._id, "APPROVED")}>Approve</Button><Button size="small" color="error" onClick={() => updateOrganiserApplication(item._id, application._id, "REJECTED")}>Reject</Button></Stack></Stack></Box>)}</Stack></CardContent></Card>)}</Stack>}\n            </Box>\n          ) : tab === "discover" ? (
             <Box sx={{ mt: 4 }}>
               <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
                 <Box>
