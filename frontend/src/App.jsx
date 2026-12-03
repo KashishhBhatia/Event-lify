@@ -14,6 +14,7 @@ import Landing from "./pages/Landing";
 import Footer from "./components/Footer";
 import { useAuth } from './context/AuthProvider';
 import Dashboard from "./pages/Dashboard";
+import Opportunities from "./pages/Opportunities";
 
 function App() {
   const { authUser, isLoading } = useAuth();
@@ -30,6 +31,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/home" element={<Home/>} />
+        <Route path="/opportunities" element={<Opportunities />} />
         <Route path="/events/:id" element={<EventDetails />} />
         <Route
           path="/events/:id/live"
