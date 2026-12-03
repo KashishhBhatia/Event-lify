@@ -19,10 +19,13 @@ const isOdopAdmin = async (userId) => {
 export const getOpportunities = async (req, res) => {
   try {
     const { category, district, city, location, type, search, from, to } = req.query;
+    const now = new Date();
     const filter = {
       status: "PUBLISHED",
       verificationStatus: "VERIFIED",
-      endDate: { $gte: new Date() },
+      endDate: { $gte: now },
+      // Do not surface listings that can no longer accept applications.
+      $and: [{ $or: [{ applicationDeadline: null }, { applicationDeadline: { $gte: now } }] }],
     };
 
     if (category) filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
