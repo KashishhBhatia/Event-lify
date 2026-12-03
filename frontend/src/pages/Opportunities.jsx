@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthProvider";
 import Navbar from "../components/Navbar";
 import {
-  applyToOpportunity, createOpportunity, getMyOpportunities, getMyOpportunityApplications, getOpportunities,
+  applyToOpportunity, createOpportunity, getMyOpportunities, getMyOpportunityApplications, getOpportunities, getPendingOpportunities, reviewOpportunity,
 } from "../../helpers/apiCommunicators";
 
 const CATEGORIES = [
@@ -41,7 +41,7 @@ export default function Opportunities() {
   const { authUser } = useAuth();
   const navigate = useNavigate();
   const [opportunities, setOpportunities] = useState([]);
-  const [applications, setApplications] = useState([]);\n  const [myOpportunities, setMyOpportunities] = useState([]);\n  const [createOpen, setCreateOpen] = useState(false);\n  const [creating, setCreating] = useState(false);\n  const [createError, setCreateError] = useState("");\n  const [draft, setDraft] = useState({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });
+  const [applications, setApplications] = useState([]);\n  const [myOpportunities, setMyOpportunities] = useState([]);\n  const [pendingOpportunities, setPendingOpportunities] = useState([]);\n  const [createOpen, setCreateOpen] = useState(false);\n  const [creating, setCreating] = useState(false);\n  const [createError, setCreateError] = useState("");\n  const [draft, setDraft] = useState({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });
   const [loading, setLoading] = useState(true);
   const [applicationsLoading, setApplicationsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -105,7 +105,7 @@ export default function Opportunities() {
     setNotice("");
   };
 
-  const updateDraft = (field, value) => setDraft((current) => ({ ...current, [field]: value }));\n\n  const submitOpportunity = async () => {\n    setCreating(true);\n    setCreateError("");\n    const result = await createOpportunity({ ...draft, participationFee: Number(draft.participationFee || 0) });\n    setCreating(false);\n    if (result.error) { setCreateError(result.error); return; }\n    setCreateOpen(false);\n    setNotice("Opportunity submitted. It will appear publicly after ODOP verification.");\n    setTab("listings");\n    const listings = await getMyOpportunities();\n    if (!listings.error) setMyOpportunities(listings.opportunities || []);\n    setDraft({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });\n  };\n\n  const submitApplication = async () => {
+  const moderateOpportunity = async (id, verificationStatus) => {\n    const result = await reviewOpportunity(id, verificationStatus);\n    if (result.error) { setError(result.error); return; }\n    setPendingOpportunities((items) => items.filter((item) => item._id !== id));\n    setNotice(verificationStatus === "VERIFIED" ? "Opportunity verified and published." : "Opportunity rejected.");\n  };\n\n  const updateDraft = (field, value) => setDraft((current) => ({ ...current, [field]: value }));\n\n  const submitOpportunity = async () => {\n    setCreating(true);\n    setCreateError("");\n    const result = await createOpportunity({ ...draft, participationFee: Number(draft.participationFee || 0) });\n    setCreating(false);\n    if (result.error) { setCreateError(result.error); return; }\n    setCreateOpen(false);\n    setNotice("Opportunity submitted. It will appear publicly after ODOP verification.");\n    setTab("listings");\n    const listings = await getMyOpportunities();\n    if (!listings.error) setMyOpportunities(listings.opportunities || []);\n    setDraft({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });\n  };\n\n  const submitApplication = async () => {
     if (!productOrSkill.trim()) return;
     setSubmitting(true);
     const result = await applyToOpportunity(selected._id, {
@@ -167,7 +167,7 @@ export default function Opportunities() {
             {authUser && (
               <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                 <Button variant={tab === "discover" ? "contained" : "text"} onClick={() => setTab("discover")}>Discover opportunities</Button>
-                <Button variant={tab === "applications" ? "contained" : "text"} onClick={() => setTab("applications")}>My applications</Button>\n                <Button variant={tab === "listings" ? "contained" : "text"} onClick={() => setTab("listings")}>My listings</Button>\n                <Button variant="outlined" onClick={() => setCreateOpen(true)}>List an opportunity</Button>
+                <Button variant={tab === "applications" ? "contained" : "text"} onClick={() => setTab("applications")}>My applications</Button>\n                <Button variant={tab === "listings" ? "contained" : "text"} onClick={() => setTab("listings")}>My listings</Button>\n                <Button variant="outlined" onClick={() => setCreateOpen(true)}>List an opportunity</Button>\n                <Button variant={tab === "review" ? "contained" : "text"} onClick={() => setTab("review")}>Verification queue</Button>
               </Stack>
             )}
           </Card>
@@ -175,7 +175,7 @@ export default function Opportunities() {
           {notice && <Alert severity="success" sx={{ mt: 3 }} onClose={() => setNotice("")}>{notice}</Alert>}
           {error && <Alert severity="error" sx={{ mt: 3 }} onClose={() => setError("")}>{error}</Alert>}
 
-          {tab === "discover" ? (
+          {tab === "review" ? (\n            <Box sx={{ mt: 4 }}>\n              <Typography variant="h5" fontWeight={750} sx={{ mb: 2 }}>Opportunity verification queue</Typography>\n              {pendingOpportunities.length === 0 ? <Alert severity="info">No pending opportunities, or your account does not have ODOP administrator access.</Alert> : <Stack spacing={2}>{pendingOpportunities.map((item) => <Card key={item._id} sx={{ borderRadius: 3 }}><CardContent><Stack spacing={1}><Typography variant="h6" fontWeight={750}>{item.title}</Typography><Typography variant="body2" color="text.secondary">{item.opportunityType?.replaceAll("_", " ")} · {item.category} · {item.city}, {item.district}</Typography><Typography variant="body2">{item.description}</Typography><Typography variant="caption" color="text.secondary">Submitted by {item.organiser?.name || "Organiser"} · {item.venue}</Typography><Stack direction="row" spacing={1}><Button size="small" variant="contained" color="success" onClick={() => moderateOpportunity(item._id, "VERIFIED")}>Verify & publish</Button><Button size="small" variant="outlined" color="error" onClick={() => moderateOpportunity(item._id, "REJECTED")}>Reject</Button></Stack></Stack></CardContent></Card>)}</Stack>}\n            </Box>\n          ) : tab === "discover" ? (
             <Box sx={{ mt: 4 }}>
               <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
                 <Box>
