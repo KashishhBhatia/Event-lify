@@ -39,4 +39,5 @@ jobs:
       - run: npm ci
       - name: Check backend JavaScript syntax
         run: |
+          node --check index.js
           find controllers model routes utils -name '*.js' -print0 | xargs -0 -n1 node --check
