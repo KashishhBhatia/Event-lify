@@ -308,3 +308,21 @@ export const reviewOpportunity = async (id, verificationStatus) => {
     return { error: error.response?.data?.message || "Unable to review opportunity." };
   }
 };
+
+export const getPendingOpportunities = async () => {
+  try {
+    const response = await axios.get("/api/opportunities/admin/pending");
+    return { opportunities: response.data.opportunities || [] };
+  } catch (error) {
+    return { error: error.response?.data?.message || "Unable to load pending opportunities." };
+  }
+};
+
+export const reviewOpportunity = async (id, verificationStatus) => {
+  try {
+    const response = await axios.patch(`/api/opportunities/admin/${id}/review`, { verificationStatus });
+    return response.data;
+  } catch (error) {
+    return { error: error.response?.data?.message || "Unable to review opportunity." };
+  }
+};
