@@ -8,6 +8,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import userRoutes from './routes/userroutes.js';
 import eventRoutes from './routes/eventroutes.js';
+import opportunityRoutes from './routes/opportunityroutes.js';
 import Event from "./model/event.model.js"; // Import the Event model
 
 
@@ -101,6 +102,7 @@ mongoose.connect(URI, clientOptions)
 
 app.use('/api/users', userRoutes);
 app.use('/api/event', eventRoutes);
+app.use('/api/opportunities', opportunityRoutes);
 
 httpServer.listen(3000, () => {
   console.log(`listening on ${port}`);
