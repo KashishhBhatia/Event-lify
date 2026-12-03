@@ -81,12 +81,12 @@ export const createOpportunity = async (req, res) => {
     const start = new Date(startDate);
     const end = new Date(endDate);
     const deadline = applicationDeadline ? new Date(applicationDeadline) : null;
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start ||
-        (deadline && (Number.isNaN(deadline.getTime()) || deadline > end))) {
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start || end < new Date() ||
+        (deadline && (Number.isNaN(deadline.getTime()) || deadline > end || deadline < new Date()))) {
       return res.status(400).json({ message: "Please provide valid opportunity dates and application deadline." });
     }
 
-    const selectedTypes = requestedTypes?.length ? requestedTypes : ["EXHIBITOR"];
+    const selectedTypes = requestedTypes === undefined ? ["EXHIBITOR"] : requestedTypes;
     if (!Array.isArray(selectedTypes) || !selectedTypes.length ||
         !selectedTypes.every((value) => participationTypes.includes(value))) {
       return res.status(400).json({ message: "Invalid participation type." });
@@ -149,11 +149,11 @@ export const reviewOpportunity = async (req, res) => {
       return res.status(400).json({ message: "Invalid opportunity id." });
     }
     const opportunity = await Opportunity.findByIdAndUpdate(
-      req.params.id,
+      { _id: req.params.id, verificationStatus: "PENDING" },
       { verificationStatus },
       { new: true, runValidators: true }
     );
-    if (!opportunity) return res.status(404).json({ message: "Opportunity not found." });
+    if (!opportunity) return res.status(404).json({ message: "Pending opportunity not found." });
     return res.status(200).json({ message: "OK", opportunity });
   } catch (error) {
     return res.status(500).json({ message: "Unable to review opportunity.", cause: error.message });
