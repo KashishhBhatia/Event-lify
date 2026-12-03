@@ -129,6 +129,12 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
                 <ListItemText primary="Explore" />
               </ListItemButton>
             </ListItem>
+            <ListItem disablePadding>
+              <ListItemButton component={Link} to="/opportunities" onClick={() => setIsMobileMenuOpen(false)}>
+                <EventAvailable sx={{ mr: 1.5, color: "text.secondary" }} />
+                <ListItemText primary="Artisan opportunities" />
+              </ListItemButton>
+            </ListItem>
             {/* Create Event for non-logged in too */}
             <ListItem disablePadding>
               <ListItemButton onClick={() => handleNavigate("/create")}>
