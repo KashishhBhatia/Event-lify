@@ -165,3 +165,38 @@ This project is licensed under the MIT License. See the LICENSE file for details
 For any inquiries or feedback, please contact us at [your-email@example.com](mailto:your-email@example.com).
 
 Thank you for using Event-lify! We hope it makes your event management experience smooth and enjoyable.
+
+
+## ODOP Saathi opportunity discovery
+
+The ODOP opportunity module is available at `/opportunities` and is separate from attendee event registration.
+
+### Artisan and organiser flows
+- Discover verified opportunities by craft, city/district, type, and text.
+- Apply as an exhibitor, vendor, performer, craft demonstrator, or workshop provider.
+- Track submitted applications and their status.
+- Organisers can submit opportunities and track verification status under **My listings**.
+- Organisers can review applications for opportunities they own.
+
+### Opportunity verification
+New organiser-submitted opportunities are created with `verificationStatus: PENDING` and are not returned by public discovery until verified.
+
+Configure the backend environment variable `ODOP_ADMIN_EMAILS` as a comma-separated allowlist of existing Eventlify account email addresses:
+
+```env
+ODOP_ADMIN_EMAILS=odop-admin@example.org,reviewer@example.org
+```
+
+Only those accounts can use the **Verification queue** and moderation endpoints. Do not expose this variable in the frontend. If it is unset, moderation is denied to everyone.
+
+### API routes
+- `GET /api/opportunities` — public verified discovery; supports `category`, `location`, `city`, `district`, `type`, `search`, `from`, and `to`.
+- `POST /api/opportunities` — authenticated organiser submission.
+- `GET /api/opportunities/mine` — organiser's listings.
+- `POST /api/opportunities/:id/applications` — artisan application.
+- `GET /api/opportunities/applications/mine` — applicant's applications.
+- `GET /api/opportunities/:id/applications` and `PATCH /api/opportunities/:id/applications/:applicationId` — organiser application management.
+- `GET /api/opportunities/admin/pending` and `PATCH /api/opportunities/admin/:id/review` — admin moderation.
+
+### Demo data
+The discovery page intentionally shows only verified, published opportunities whose end date has not passed. Submit demo opportunities through the organiser flow, then verify them using an account listed in `ODOP_ADMIN_EMAILS`. This exercises the same approval process as real submissions.
