@@ -8,24 +8,32 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import userRoutes from './routes/userroutes.js';
 import eventRoutes from './routes/eventroutes.js';
+import opportunityRoutes from './routes/opportunityroutes.js';
 import Event from "./model/event.model.js"; // Import the Event model
 
 
 dotenv.config();
 const app = express();
-const port=process.env.PORT || 3000;
+const port = process.env.PORT || 3000;
 const httpServer = createServer(app);
 
-app.use(cors({
-  origin: ['https://eventlify.onrender.com', 'http://localhost:5173'],
+// Configure allowed browser origins per environment. Keep production and local
+// development defaults; add the preview frontend through CORS_ORIGINS in Render.
+const corsOrigins = (process.env.CORS_ORIGINS || "https://eventlify.onrender.com,http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const corsOptions = {
+  origin: corsOrigins,
   credentials: true,
-}));
+};
 
-app.options('*', cors());
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 
 const io = new Server(httpServer, {
   cors: {
-    origin: ['https://eventlify.onrender.com', 'http://localhost:5173'],
+    origin: corsOrigins,
     methods: ["GET", "POST"],
     credentials: true,
   }
@@ -83,14 +91,10 @@ io.on("connection", (socket) => {
   });
 });
 
-
-
 app.use(cookieParser(process.env.COOKIE_SECRET));
 app.use(express.static('public'));
 app.use(express.json({ strict: false }));
-
 app.use(express.urlencoded({ extended: true }));
-
 
 const URI = process.env.MongoDBURI;
 const clientOptions = { serverApi: { version: '1', strict: true, deprecationErrors: true } };
@@ -101,7 +105,8 @@ mongoose.connect(URI, clientOptions)
 
 app.use('/api/users', userRoutes);
 app.use('/api/event', eventRoutes);
+app.use('/api/opportunities', opportunityRoutes);
 
-httpServer.listen(3000, () => {
+httpServer.listen(port, () => {
   console.log(`listening on ${port}`);
 });
