@@ -104,6 +104,6 @@ app.use('/api/users', userRoutes);
 app.use('/api/event', eventRoutes);
 app.use('/api/opportunities', opportunityRoutes);
 
-httpServer.listen(3000, () => {
+httpServer.listen(port, () => {
   console.log(`listening on ${port}`);
 });
