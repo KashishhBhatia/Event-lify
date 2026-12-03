@@ -1,10 +1,20 @@
+import mongoose from "mongoose";
 import Opportunity from "../model/opportunity.model.js";
 import OpportunityApplication from "../model/opportunityapplication.model.js";
+import User from "../model/user.model.js";
 
 const opportunityTypes = ["EXHIBITION", "FAIR", "MELA", "HAAT", "CULTURAL_EVENT", "PERFORMANCE", "WORKSHOP", "BUYER_MEET"];
 const participationTypes = ["EXHIBITOR", "VENDOR", "PERFORMER", "CRAFT_DEMONSTRATOR", "WORKSHOP_PROVIDER"];
+const applicationStatuses = ["SHORTLISTED", "APPROVED", "REJECTED"];
+const escapeRegex = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const isOdopAdmin = async (userId) => {
+  const configuredEmails = (process.env.ODOP_ADMIN_EMAILS || "")
+    .split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
+  if (!configuredEmails.length) return false;
+  const user = await User.findById(userId).select("email");
+  return Boolean(user?.email && configuredEmails.includes(user.email.toLowerCase()));
+};
 
 export const getOpportunities = async (req, res) => {
   try {
@@ -17,26 +27,7 @@ export const getOpportunities = async (req, res) => {
 
     if (category) filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
     if (district) filter.district = new RegExp(`^${escapeRegex(district)}$`, "i");
-    if (city) filter.city = new RegExp(`^${escapeRegex(city)}import Opportunity from "../model/opportunity.model.js";
-import OpportunityApplication from "../model/opportunityapplication.model.js";
-
-const opportunityTypes = ["EXHIBITION", "FAIR", "MELA", "HAAT", "CULTURAL_EVENT", "PERFORMANCE", "WORKSHOP", "BUYER_MEET"];
-const participationTypes = ["EXHIBITOR", "VENDOR", "PERFORMER", "CRAFT_DEMONSTRATOR", "WORKSHOP_PROVIDER"];
-
-const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-export const getOpportunities = async (req, res) => {
-  try {
-    const { category, district, city, location, type, search, from, to } = req.query;
-    const filter = {
-      status: "PUBLISHED",
-      verificationStatus: "VERIFIED",
-      endDate: { $gte: new Date() },
-    };
-
-    if (category) filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
-    if (district) filter.district = new RegExp(`^${escapeRegex(district)}$`, "i");
-, "i");
+    if (city) filter.city = new RegExp(`^${escapeRegex(city)}$`, "i");
     if (location) {
       const locationPattern = new RegExp(escapeRegex(location), "i");
       filter.$and = [{ $or: [{ district: locationPattern }, { city: locationPattern }] }];
@@ -46,9 +37,18 @@ export const getOpportunities = async (req, res) => {
       filter.opportunityType = type;
     }
     if (from || to) {
-      filter.startDate = {};
-      if (from) filter.startDate.$gte = new Date(from);
-      if (to) filter.startDate.$lte = new Date(to);
+      const startDate = {};
+      if (from) {
+        const date = new Date(from);
+        if (Number.isNaN(date.getTime())) return res.status(400).json({ message: "Invalid from date." });
+        startDate.$gte = date;
+      }
+      if (to) {
+        const date = new Date(to);
+        if (Number.isNaN(date.getTime())) return res.status(400).json({ message: "Invalid to date." });
+        startDate.$lte = date;
+      }
+      filter.startDate = startDate;
     }
     if (search) {
       const term = new RegExp(escapeRegex(search), "i");
@@ -82,16 +82,20 @@ export const createOpportunity = async (req, res) => {
     const end = new Date(endDate);
     const deadline = applicationDeadline ? new Date(applicationDeadline) : null;
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start ||
-        (deadline && Number.isNaN(deadline.getTime()))) {
-      return res.status(400).json({ message: "Please provide valid opportunity dates." });
+        (deadline && (Number.isNaN(deadline.getTime()) || deadline > end))) {
+      return res.status(400).json({ message: "Please provide valid opportunity dates and application deadline." });
     }
 
     const selectedTypes = requestedTypes?.length ? requestedTypes : ["EXHIBITOR"];
-    if (!Array.isArray(selectedTypes) || !selectedTypes.every((value) => participationTypes.includes(value))) {
+    if (!Array.isArray(selectedTypes) || !selectedTypes.length ||
+        !selectedTypes.every((value) => participationTypes.includes(value))) {
       return res.status(400).json({ message: "Invalid participation type." });
     }
     const fee = Number(participationFee ?? 0);
     if (!Number.isFinite(fee) || fee < 0) return res.status(400).json({ message: "Participation fee must be a non-negative number." });
+    if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
+      return res.status(400).json({ message: "Source URL must be a valid HTTP or HTTPS URL." });
+    }
 
     const opportunity = await Opportunity.create({
       title: title.trim(), description: description.trim(), opportunityType,
@@ -99,7 +103,7 @@ export const createOpportunity = async (req, res) => {
       city: city.trim(), venue: venue.trim(), startDate: start, endDate: end,
       applicationDeadline: deadline, participationFee: fee, coverImage: coverImage || "",
       sourceName: sourceName || "", sourceUrl: sourceUrl || "",
-      sourceType: "ORGANISER", verificationStatus: "PENDING",
+      sourceType: "ORGANISER", verificationStatus: "PENDING", status: "PUBLISHED",
       organiser: res.locals.jwtData.id,
     });
     return res.status(201).json({ message: "Opportunity submitted for verification.", opportunity });
@@ -108,9 +112,58 @@ export const createOpportunity = async (req, res) => {
   }
 };
 
+export const getMyOpportunities = async (req, res) => {
+  try {
+    const opportunities = await Opportunity.find({ organiser: res.locals.jwtData.id })
+      .sort({ createdAt: -1 });
+    return res.status(200).json({ message: "OK", opportunities });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to fetch your opportunities.", cause: error.message });
+  }
+};
+
+export const getPendingOpportunities = async (req, res) => {
+  try {
+    if (!(await isOdopAdmin(res.locals.jwtData.id))) {
+      return res.status(403).json({ message: "ODOP administrator access required." });
+    }
+    const opportunities = await Opportunity.find({ verificationStatus: "PENDING" })
+      .populate("organiser", "name email")
+      .sort({ createdAt: 1 });
+    return res.status(200).json({ message: "OK", opportunities });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to fetch pending opportunities.", cause: error.message });
+  }
+};
+
+export const reviewOpportunity = async (req, res) => {
+  try {
+    if (!(await isOdopAdmin(res.locals.jwtData.id))) {
+      return res.status(403).json({ message: "ODOP administrator access required." });
+    }
+    const { verificationStatus } = req.body;
+    if (!["VERIFIED", "REJECTED"].includes(verificationStatus)) {
+      return res.status(400).json({ message: "Verification status must be VERIFIED or REJECTED." });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid opportunity id." });
+    }
+    const opportunity = await Opportunity.findByIdAndUpdate(
+      req.params.id,
+      { verificationStatus },
+      { new: true, runValidators: true }
+    );
+    if (!opportunity) return res.status(404).json({ message: "Opportunity not found." });
+    return res.status(200).json({ message: "OK", opportunity });
+  } catch (error) {
+    return res.status(500).json({ message: "Unable to review opportunity.", cause: error.message });
+  }
+};
+
 export const applyToOpportunity = async (req, res) => {
   try {
     const { participationType, productOrSkill, message } = req.body;
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid opportunity id." });
     const opportunity = await Opportunity.findOne({
       _id: req.params.id, status: "PUBLISHED", verificationStatus: "VERIFIED", endDate: { $gte: new Date() },
     });
@@ -121,6 +174,9 @@ export const applyToOpportunity = async (req, res) => {
     if (!productOrSkill?.trim()) return res.status(400).json({ message: "Please describe your product or skill." });
     if (opportunity.applicationDeadline && opportunity.applicationDeadline < new Date()) {
       return res.status(400).json({ message: "The application deadline has passed." });
+    }
+    if (String(opportunity.organiser) === String(res.locals.jwtData.id)) {
+      return res.status(400).json({ message: "Organisers cannot apply to their own opportunity." });
     }
 
     const application = await OpportunityApplication.create({
@@ -147,6 +203,7 @@ export const getMyOpportunityApplications = async (req, res) => {
 
 export const getOpportunityApplications = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid opportunity id." });
     const opportunity = await Opportunity.findOne({ _id: req.params.id, organiser: res.locals.jwtData.id });
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found." });
     const applications = await OpportunityApplication.find({ opportunity: opportunity._id })
@@ -161,9 +218,7 @@ export const getOpportunityApplications = async (req, res) => {
 export const updateOpportunityApplication = async (req, res) => {
   try {
     const { status } = req.body;
-    if (!["SHORTLISTED", "APPROVED", "REJECTED"].includes(status)) {
-      return res.status(400).json({ message: "Invalid application status." });
-    }
+    if (!applicationStatuses.includes(status)) return res.status(400).json({ message: "Invalid application status." });
     const opportunity = await Opportunity.findOne({ _id: req.params.id, organiser: res.locals.jwtData.id });
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found." });
     const application = await OpportunityApplication.findOneAndUpdate(
