@@ -308,3 +308,21 @@ export const reviewOpportunity = async (id, verificationStatus) => {
     return { error: error.response?.data?.message || "Unable to review opportunity." };
   }
 };
+
+export const getOpportunityApplications = async (id) => {
+  try {
+    const response = await axios.get(`/api/opportunities/${id}/applications`);
+    return { applications: response.data.applications || [] };
+  } catch (error) {
+    return { error: error.response?.data?.message || "Unable to load applications for this listing." };
+  }
+};
+
+export const updateOpportunityApplication = async (id, applicationId, status) => {
+  try {
+    const response = await axios.patch(`/api/opportunities/${id}/applications/${applicationId}`, { status });
+    return response.data;
+  } catch (error) {
+    return { error: error.response?.data?.message || "Unable to update application." };
+  }
+};
