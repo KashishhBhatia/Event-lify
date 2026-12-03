@@ -8,7 +8,7 @@ const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 export const getOpportunities = async (req, res) => {
   try {
-    const { category, district, city, type, search, from, to } = req.query;
+    const { category, district, city, location, type, search, from, to } = req.query;
     const filter = {
       status: "PUBLISHED",
       verificationStatus: "VERIFIED",
@@ -17,7 +17,30 @@ export const getOpportunities = async (req, res) => {
 
     if (category) filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
     if (district) filter.district = new RegExp(`^${escapeRegex(district)}$`, "i");
-    if (city) filter.city = new RegExp(`^${escapeRegex(city)}$`, "i");
+    if (city) filter.city = new RegExp(`^${escapeRegex(city)}import Opportunity from "../model/opportunity.model.js";
+import OpportunityApplication from "../model/opportunityapplication.model.js";
+
+const opportunityTypes = ["EXHIBITION", "FAIR", "MELA", "HAAT", "CULTURAL_EVENT", "PERFORMANCE", "WORKSHOP", "BUYER_MEET"];
+const participationTypes = ["EXHIBITOR", "VENDOR", "PERFORMER", "CRAFT_DEMONSTRATOR", "WORKSHOP_PROVIDER"];
+
+const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const getOpportunities = async (req, res) => {
+  try {
+    const { category, district, city, location, type, search, from, to } = req.query;
+    const filter = {
+      status: "PUBLISHED",
+      verificationStatus: "VERIFIED",
+      endDate: { $gte: new Date() },
+    };
+
+    if (category) filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
+    if (district) filter.district = new RegExp(`^${escapeRegex(district)}$`, "i");
+, "i");
+    if (location) {
+      const locationPattern = new RegExp(escapeRegex(location), "i");
+      filter.$and = [{ $or: [{ district: locationPattern }, { city: locationPattern }] }];
+    }
     if (type) {
       if (!opportunityTypes.includes(type)) return res.status(400).json({ message: "Invalid opportunity type." });
       filter.opportunityType = type;
