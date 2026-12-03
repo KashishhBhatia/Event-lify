@@ -29,6 +29,7 @@ import {
   Close,
   Logout,
   Dashboard,
+  EventAvailable,
 } from "@mui/icons-material";
 import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 // ⛔ Removed CalendarMonthOutlinedIcon import
@@ -93,6 +94,12 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
               </ListItem>
             ))}
             {/* Create Event inside drawer */}
+            <ListItem disablePadding>
+              <ListItemButton component={Link} to="/opportunities" onClick={() => setIsMobileMenuOpen(false)}>
+                <EventAvailable sx={{ mr: 1.5, color: "text.secondary" }} />
+                <ListItemText primary="Artisan opportunities" />
+              </ListItemButton>
+            </ListItem>
             <ListItem disablePadding>
               <ListItemButton onClick={() => handleNavigate("/create")}>
                 <Add sx={{ mr: 1.5, color: "text.secondary" }} />
@@ -299,6 +306,15 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
               </>
             ) : (
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+  <Button
+    component={Link}
+    to="/opportunities"
+    startIcon={<EventAvailable />}
+    sx={{ textTransform: "none", fontWeight: 600, borderRadius: 2, px: 2, color: location.pathname === "/opportunities" ? "#B91C1C" : "#334155", backgroundColor: location.pathname === "/opportunities" ? "#FEE2E2" : "transparent", "&:hover": { backgroundColor: "#FEE2E2" } }}
+  >
+    Opportunities
+  </Button>
+
   <Button
     component={Link}
     to="/home"
