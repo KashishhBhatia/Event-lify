@@ -1,6 +1,12 @@
 // src/helpers/apiCommunicators.js
 import axios from "axios";
 
+// Use a dedicated API origin in deployed environments while keeping Vite's
+// same-origin behavior for local development.
+axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL || "";
+axios.defaults.withCredentials = true;
+
+
 export const signupUser = async (name, email, password,code) => {
   try {
     const response = await axios.post(
