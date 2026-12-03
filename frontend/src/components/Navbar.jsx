@@ -70,6 +70,7 @@ export default function Navbar({ searchTerm, setSearchTerm }) {
   // ✅ Updated navItems: replaced Calendar with My Bookings
   const navItems = [
     { label: "Explore", path: "/home", icon: Event },
+    { label: "Opportunities", path: "/opportunities", icon: EventAvailable },
     { label: "My Bookings", path: "/my-bookings", icon: ConfirmationNumberOutlinedIcon },
   ];
 
