@@ -48,7 +48,7 @@ export default function Opportunities() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
-  const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState("");
   const [type, setType] = useState("");
   const [tab, setTab] = useState("discover");
   const [selected, setSelected] = useState(null);
@@ -61,7 +61,7 @@ export default function Opportunities() {
     setLoading(true);
     setError("");
     const result = await getOpportunities({
-      search, category, district, type,
+      search, category, location, type,
     });
     if (result.error) setError(result.error);
     else setOpportunities(result.opportunities || []);
@@ -70,7 +70,7 @@ export default function Opportunities() {
 
   useEffect(() => {
     loadOpportunities();
-  }, [category, district, type]);
+  }, [category, location, type]);
 
   useEffect(() => {
     if (tab !== "applications" || !authUser) return;
@@ -153,7 +153,7 @@ export default function Opportunities() {
                 </FormControl>
               </Grid>
               <Grid item xs={12} sm={6} md={2}>
-                <TextField fullWidth size="small" label="District" value={district} onChange={(e) => setDistrict(e.target.value)} />
+                <TextField fullWidth size="small" label="City or district" value={location} onChange={(e) => setLocation(e.target.value)} />
               </Grid>
               <Grid item xs={12} md={3}>
                 <FormControl fullWidth size="small">
