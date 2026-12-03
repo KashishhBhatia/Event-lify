@@ -33,7 +33,7 @@ export const getOpportunities = async (req, res) => {
     if (city) filter.city = new RegExp(`^${escapeRegex(city)}$`, "i");
     if (location) {
       const locationPattern = new RegExp(escapeRegex(location), "i");
-      filter.$and = [{ $or: [{ district: locationPattern }, { city: locationPattern }] }];
+      filter.$and.push({ $or: [{ district: locationPattern }, { city: locationPattern }] });
     }
     if (type) {
       if (!opportunityTypes.includes(type)) return res.status(400).json({ message: "Invalid opportunity type." });
