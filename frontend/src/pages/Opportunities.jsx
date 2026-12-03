@@ -4,7 +4,7 @@ import {
   Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid,
   InputLabel, MenuItem, Select, Stack, TextField, Typography,
 } from "@mui/material";
-import { CalendarMonth, LocationOn, Storefront } from "@mui/icons-material";
+import { CalendarMonth, EventAvailable, LocationOn, Search, Storefront } from "@mui/icons-material";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthProvider";
@@ -41,7 +41,13 @@ export default function Opportunities() {
   const { authUser } = useAuth();
   const navigate = useNavigate();
   const [opportunities, setOpportunities] = useState([]);
-  const [applications, setApplications] = useState([]);\n  const [myOpportunities, setMyOpportunities] = useState([]);\n  const [pendingOpportunities, setPendingOpportunities] = useState([]);\n  const [createOpen, setCreateOpen] = useState(false);\n  const [creating, setCreating] = useState(false);\n  const [createError, setCreateError] = useState("");\n  const [draft, setDraft] = useState({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });
+  const [applications, setApplications] = useState([]);
+  const [myOpportunities, setMyOpportunities] = useState([]);
+  const [pendingOpportunities, setPendingOpportunities] = useState([]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [draft, setDraft] = useState({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });
   const [loading, setLoading] = useState(true);
   const [applicationsLoading, setApplicationsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -105,7 +111,30 @@ export default function Opportunities() {
     setNotice("");
   };
 
-  const moderateOpportunity = async (id, verificationStatus) => {\n    const result = await reviewOpportunity(id, verificationStatus);\n    if (result.error) { setError(result.error); return; }\n    setPendingOpportunities((items) => items.filter((item) => item._id !== id));\n    setNotice(verificationStatus === "VERIFIED" ? "Opportunity verified and published." : "Opportunity rejected.");\n  };\n\n  const updateDraft = (field, value) => setDraft((current) => ({ ...current, [field]: value }));\n\n  const submitOpportunity = async () => {\n    setCreating(true);\n    setCreateError("");\n    const result = await createOpportunity({ ...draft, participationFee: Number(draft.participationFee || 0) });\n    setCreating(false);\n    if (result.error) { setCreateError(result.error); return; }\n    setCreateOpen(false);\n    setNotice("Opportunity submitted. It will appear publicly after ODOP verification.");\n    setTab("listings");\n    const listings = await getMyOpportunities();\n    if (!listings.error) setMyOpportunities(listings.opportunities || []);\n    setDraft({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });\n  };\n\n  const submitApplication = async () => {
+  const moderateOpportunity = async (id, verificationStatus) => {
+    const result = await reviewOpportunity(id, verificationStatus);
+    if (result.error) { setError(result.error); return; }
+    setPendingOpportunities((items) => items.filter((item) => item._id !== id));
+    setNotice(verificationStatus === "VERIFIED" ? "Opportunity verified and published." : "Opportunity rejected.");
+  };
+
+  const updateDraft = (field, value) => setDraft((current) => ({ ...current, [field]: value }));
+
+  const submitOpportunity = async () => {
+    setCreating(true);
+    setCreateError("");
+    const result = await createOpportunity({ ...draft, participationFee: Number(draft.participationFee || 0) });
+    setCreating(false);
+    if (result.error) { setCreateError(result.error); return; }
+    setCreateOpen(false);
+    setNotice("Opportunity submitted. It will appear publicly after ODOP verification.");
+    setTab("listings");
+    const listings = await getMyOpportunities();
+    if (!listings.error) setMyOpportunities(listings.opportunities || []);
+    setDraft({ title: "", description: "", opportunityType: "EXHIBITION", participationTypes: ["EXHIBITOR"], category: "", district: "", city: "", venue: "", startDate: "", endDate: "", applicationDeadline: "", participationFee: "0", sourceName: "", sourceUrl: "" });
+  };
+
+  const submitApplication = async () => {
     if (!productOrSkill.trim()) return;
     setSubmitting(true);
     const result = await applyToOpportunity(selected._id, {
@@ -167,7 +196,10 @@ export default function Opportunities() {
             {authUser && (
               <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                 <Button variant={tab === "discover" ? "contained" : "text"} onClick={() => setTab("discover")}>Discover opportunities</Button>
-                <Button variant={tab === "applications" ? "contained" : "text"} onClick={() => setTab("applications")}>My applications</Button>\n                <Button variant={tab === "listings" ? "contained" : "text"} onClick={() => setTab("listings")}>My listings</Button>\n                <Button variant="outlined" onClick={() => setCreateOpen(true)}>List an opportunity</Button>\n                <Button variant={tab === "review" ? "contained" : "text"} onClick={() => setTab("review")}>Verification queue</Button>
+                <Button variant={tab === "applications" ? "contained" : "text"} onClick={() => setTab("applications")}>My applications</Button>
+                <Button variant={tab === "listings" ? "contained" : "text"} onClick={() => setTab("listings")}>My listings</Button>
+                <Button variant="outlined" onClick={() => setCreateOpen(true)}>List an opportunity</Button>
+                <Button variant={tab === "review" ? "contained" : "text"} onClick={() => setTab("review")}>Verification queue</Button>
               </Stack>
             )}
           </Card>
@@ -175,7 +207,12 @@ export default function Opportunities() {
           {notice && <Alert severity="success" sx={{ mt: 3 }} onClose={() => setNotice("")}>{notice}</Alert>}
           {error && <Alert severity="error" sx={{ mt: 3 }} onClose={() => setError("")}>{error}</Alert>}
 
-          {tab === "review" ? (\n            <Box sx={{ mt: 4 }}>\n              <Typography variant="h5" fontWeight={750} sx={{ mb: 2 }}>Opportunity verification queue</Typography>\n              {pendingOpportunities.length === 0 ? <Alert severity="info">No pending opportunities, or your account does not have ODOP administrator access.</Alert> : <Stack spacing={2}>{pendingOpportunities.map((item) => <Card key={item._id} sx={{ borderRadius: 3 }}><CardContent><Stack spacing={1}><Typography variant="h6" fontWeight={750}>{item.title}</Typography><Typography variant="body2" color="text.secondary">{item.opportunityType?.replaceAll("_", " ")} · {item.category} · {item.city}, {item.district}</Typography><Typography variant="body2">{item.description}</Typography><Typography variant="caption" color="text.secondary">Submitted by {item.organiser?.name || "Organiser"} · {item.venue}</Typography><Stack direction="row" spacing={1}><Button size="small" variant="contained" color="success" onClick={() => moderateOpportunity(item._id, "VERIFIED")}>Verify & publish</Button><Button size="small" variant="outlined" color="error" onClick={() => moderateOpportunity(item._id, "REJECTED")}>Reject</Button></Stack></Stack></CardContent></Card>)}</Stack>}\n            </Box>\n          ) : tab === "discover" ? (
+          {tab === "review" ? (
+            <Box sx={{ mt: 4 }}>
+              <Typography variant="h5" fontWeight={750} sx={{ mb: 2 }}>Opportunity verification queue</Typography>
+              {pendingOpportunities.length === 0 ? <Alert severity="info">No pending opportunities, or your account does not have ODOP administrator access.</Alert> : <Stack spacing={2}>{pendingOpportunities.map((item) => <Card key={item._id} sx={{ borderRadius: 3 }}><CardContent><Stack spacing={1}><Typography variant="h6" fontWeight={750}>{item.title}</Typography><Typography variant="body2" color="text.secondary">{item.opportunityType?.replaceAll("_", " ")} · {item.category} · {item.city}, {item.district}</Typography><Typography variant="body2">{item.description}</Typography><Typography variant="caption" color="text.secondary">Submitted by {item.organiser?.name || "Organiser"} · {item.venue}</Typography><Stack direction="row" spacing={1}><Button size="small" variant="contained" color="success" onClick={() => moderateOpportunity(item._id, "VERIFIED")}>Verify & publish</Button><Button size="small" variant="outlined" color="error" onClick={() => moderateOpportunity(item._id, "REJECTED")}>Reject</Button></Stack></Stack></CardContent></Card>)}</Stack>}
+            </Box>
+          ) : tab === "discover" ? (
             <Box sx={{ mt: 4 }}>
               <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
                 <Box>
@@ -248,7 +285,32 @@ export default function Opportunities() {
         </Container>
       </Box>
 
-      <Dialog open={createOpen} onClose={() => !creating && setCreateOpen(false)} fullWidth maxWidth="md">\n        <DialogTitle>List an artisan opportunity</DialogTitle>\n        <DialogContent>\n          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Share an exhibition, fair, haat, workshop or buyer meet. Your listing will be reviewed before it becomes visible to artisans.</Typography>\n          {createError && <Alert severity="error" sx={{ mb: 2 }}>{createError}</Alert>}\n          <Grid container spacing={2} sx={{ mt: 0 }}>\n            <Grid item xs={12} md={8}><TextField fullWidth label="Opportunity title" value={draft.title} onChange={(e) => updateDraft("title", e.target.value)} required /></Grid>\n            <Grid item xs={12} md={4}><FormControl fullWidth><InputLabel>Type</InputLabel><Select label="Type" value={draft.opportunityType} onChange={(e) => updateDraft("opportunityType", e.target.value)}>{TYPES.filter((item) => item.value).map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}</Select></FormControl></Grid>\n            <Grid item xs={12}><TextField fullWidth multiline minRows={2} label="Description" value={draft.description} onChange={(e) => updateDraft("description", e.target.value)} required /></Grid>\n            <Grid item xs={12} md={4}><TextField fullWidth label="Craft category" value={draft.category} onChange={(e) => updateDraft("category", e.target.value)} required /></Grid>\n            <Grid item xs={12} md={4}><TextField fullWidth label="City" value={draft.city} onChange={(e) => updateDraft("city", e.target.value)} required /></Grid>\n            <Grid item xs={12} md={4}><TextField fullWidth label="District" value={draft.district} onChange={(e) => updateDraft("district", e.target.value)} required /></Grid>\n            <Grid item xs={12}><TextField fullWidth label="Venue and address" value={draft.venue} onChange={(e) => updateDraft("venue", e.target.value)} required /></Grid>\n            <Grid item xs={12} sm={6}><TextField fullWidth type="date" label="Start date" InputLabelProps={{ shrink: true }} value={draft.startDate} onChange={(e) => updateDraft("startDate", e.target.value)} required /></Grid>\n            <Grid item xs={12} sm={6}><TextField fullWidth type="date" label="End date" InputLabelProps={{ shrink: true }} value={draft.endDate} onChange={(e) => updateDraft("endDate", e.target.value)} required /></Grid>\n            <Grid item xs={12} sm={6}><TextField fullWidth type="date" label="Application deadline" InputLabelProps={{ shrink: true }} value={draft.applicationDeadline} onChange={(e) => updateDraft("applicationDeadline", e.target.value)} /></Grid>\n            <Grid item xs={12} sm={6}><TextField fullWidth type="number" label="Participation fee (₹)" inputProps={{ min: 0 }} value={draft.participationFee} onChange={(e) => updateDraft("participationFee", e.target.value)} /></Grid>\n            <Grid item xs={12} md={6}><FormControl fullWidth><InputLabel>Participation accepted</InputLabel><Select multiple label="Participation accepted" value={draft.participationTypes} onChange={(e) => updateDraft("participationTypes", e.target.value)}>{Object.entries(PARTICIPATION_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}</Select></FormControl></Grid>\n            <Grid item xs={12} md={6}><TextField fullWidth label="Official source / organiser (optional)" value={draft.sourceName} onChange={(e) => updateDraft("sourceName", e.target.value)} /></Grid>\n            <Grid item xs={12}><TextField fullWidth label="Source URL (optional)" value={draft.sourceUrl} onChange={(e) => updateDraft("sourceUrl", e.target.value)} /></Grid>\n          </Grid>\n        </DialogContent>\n        <DialogActions sx={{ p: 2.5 }}><Button onClick={() => setCreateOpen(false)} disabled={creating}>Cancel</Button><Button variant="contained" onClick={submitOpportunity} disabled={creating || !draft.title.trim() || !draft.description.trim() || !draft.category.trim() || !draft.city.trim() || !draft.district.trim() || !draft.venue.trim() || !draft.startDate || !draft.endDate || !draft.participationTypes.length}>{creating ? "Submitting..." : "Submit for verification"}</Button></DialogActions>\n      </Dialog>\n\n      <Dialog open={Boolean(selected)} onClose={() => !submitting && setSelected(null)} fullWidth maxWidth="sm">
+      <Dialog open={createOpen} onClose={() => !creating && setCreateOpen(false)} fullWidth maxWidth="md">
+        <DialogTitle>List an artisan opportunity</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Share an exhibition, fair, haat, workshop or buyer meet. Your listing will be reviewed before it becomes visible to artisans.</Typography>
+          {createError && <Alert severity="error" sx={{ mb: 2 }}>{createError}</Alert>}
+          <Grid container spacing={2} sx={{ mt: 0 }}>
+            <Grid item xs={12} md={8}><TextField fullWidth label="Opportunity title" value={draft.title} onChange={(e) => updateDraft("title", e.target.value)} required /></Grid>
+            <Grid item xs={12} md={4}><FormControl fullWidth><InputLabel>Type</InputLabel><Select label="Type" value={draft.opportunityType} onChange={(e) => updateDraft("opportunityType", e.target.value)}>{TYPES.filter((item) => item.value).map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}</Select></FormControl></Grid>
+            <Grid item xs={12}><TextField fullWidth multiline minRows={2} label="Description" value={draft.description} onChange={(e) => updateDraft("description", e.target.value)} required /></Grid>
+            <Grid item xs={12} md={4}><TextField fullWidth label="Craft category" value={draft.category} onChange={(e) => updateDraft("category", e.target.value)} required /></Grid>
+            <Grid item xs={12} md={4}><TextField fullWidth label="City" value={draft.city} onChange={(e) => updateDraft("city", e.target.value)} required /></Grid>
+            <Grid item xs={12} md={4}><TextField fullWidth label="District" value={draft.district} onChange={(e) => updateDraft("district", e.target.value)} required /></Grid>
+            <Grid item xs={12}><TextField fullWidth label="Venue and address" value={draft.venue} onChange={(e) => updateDraft("venue", e.target.value)} required /></Grid>
+            <Grid item xs={12} sm={6}><TextField fullWidth type="date" label="Start date" InputLabelProps={{ shrink: true }} value={draft.startDate} onChange={(e) => updateDraft("startDate", e.target.value)} required /></Grid>
+            <Grid item xs={12} sm={6}><TextField fullWidth type="date" label="End date" InputLabelProps={{ shrink: true }} value={draft.endDate} onChange={(e) => updateDraft("endDate", e.target.value)} required /></Grid>
+            <Grid item xs={12} sm={6}><TextField fullWidth type="date" label="Application deadline" InputLabelProps={{ shrink: true }} value={draft.applicationDeadline} onChange={(e) => updateDraft("applicationDeadline", e.target.value)} /></Grid>
+            <Grid item xs={12} sm={6}><TextField fullWidth type="number" label="Participation fee (₹)" inputProps={{ min: 0 }} value={draft.participationFee} onChange={(e) => updateDraft("participationFee", e.target.value)} /></Grid>
+            <Grid item xs={12} md={6}><FormControl fullWidth><InputLabel>Participation accepted</InputLabel><Select multiple label="Participation accepted" value={draft.participationTypes} onChange={(e) => updateDraft("participationTypes", e.target.value)}>{Object.entries(PARTICIPATION_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}</Select></FormControl></Grid>
+            <Grid item xs={12} md={6}><TextField fullWidth label="Official source / organiser (optional)" value={draft.sourceName} onChange={(e) => updateDraft("sourceName", e.target.value)} /></Grid>
+            <Grid item xs={12}><TextField fullWidth label="Source URL (optional)" value={draft.sourceUrl} onChange={(e) => updateDraft("sourceUrl", e.target.value)} /></Grid>
+          </Grid>
+        </DialogContent>
+        <DialogActions sx={{ p: 2.5 }}><Button onClick={() => setCreateOpen(false)} disabled={creating}>Cancel</Button><Button variant="contained" onClick={submitOpportunity} disabled={creating || !draft.title.trim() || !draft.description.trim() || !draft.category.trim() || !draft.city.trim() || !draft.district.trim() || !draft.venue.trim() || !draft.startDate || !draft.endDate || !draft.participationTypes.length}>{creating ? "Submitting..." : "Submit for verification"}</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(selected)} onClose={() => !submitting && setSelected(null)} fullWidth maxWidth="sm">
         <DialogTitle>Apply to participate</DialogTitle>
         <DialogContent>
           <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>{selected?.title}</Typography>
